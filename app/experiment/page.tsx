@@ -13,6 +13,9 @@ interface Message {
   text: string;
 }
 
+// 固定結尾句（不由 AI 生成，確保每位受試者結尾一致）
+const FINAL_CLOSING = "那今天的對談因為時間關係就先到這邊，謝謝你的分享！";
+
 function ExperimentContent({ conditionId }: { conditionId: string }) {
   const router = useRouter();
   const condition: Condition = CONDITIONS[conditionId] || CONDITIONS["ai-high"];
@@ -197,8 +200,12 @@ function ExperimentContent({ conditionId }: { conditionId: string }) {
           addAgentMessages(["那我們先繼續下一題！", PILOT_QUESTIONS[nextQ]], () => { setQuestionIndex(nextQ); });
         }, 1200);
       } else {
-        // 三題都答完、收尾訊息出現後，多停留一段時間再跳問卷頁
-        setTimeout(saveAndNavigate, 6000);
+        // 三題都答完：AI 簡短回應後，送出固定結尾句，再停留一段時間跳問卷頁
+        setTimeout(() => {
+          addAgentMessages([FINAL_CLOSING], () => {
+            setTimeout(saveAndNavigate, 5000);
+          });
+        }, 1000);
       }
     };
 

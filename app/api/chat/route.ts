@@ -25,19 +25,14 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
     ? "你的回應風格溫暖、自然，帶有人際互動感。可以使用語氣詞，讓對話感覺像真實的人在聊天。"
     : "你的回應風格簡潔、中性、有效率，像 AI 助理，不帶多餘的語氣詞。";
 
-  // 低評價（心理測驗）組：結尾只道謝，不承諾任何產出
-  const closingNote = isHighEval
-    ? ""
-    : "\n結束對談時只需簡單感謝受試者今天的參與即可，不要承諾或提及會提供任何報告、摘要或分析結果。";
-
   let taskDesc: string;
   if (turnIndex === 1) {
     // 追問後的回合：收尾，不再追問
     taskDesc = isLastQuestion
-      ? `受試者剛回應了你的追問。請給予適當的結束語感謝他們今天的分享（1-2 句話）。不要繼續追問。${closingNote}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
+      ? `受試者剛回應了你的追問。請針對他剛才的補充給予簡短自然的回應（1 句話即可）。不要說結束語或再見，也不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
       : `受試者剛回應了你的追問。請給予簡短回應（1 句話），表達理解即可。不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`;
   } else if (isLastQuestion) {
-    taskDesc = `你剛才問了受試者：「${currentQuestion}」\n請根據受試者的回答給予自然的回應（1-2 句話），可選擇性追問一個相關問題（例如請他們舉例或補充說明）。若你決定追問，設 followUp 為 true；若不追問，給予適當的結束語感謝他們的分享，設 followUp 為 false。${closingNote}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": true 或 false}`;
+    taskDesc = `你剛才問了受試者：「${currentQuestion}」\n請根據受試者的回答給予自然的回應（1-2 句話），可選擇性追問一個相關問題（例如請他們舉例或補充說明）。若你決定追問，設 followUp 為 true；若不追問，給予簡短自然的回應（1 句話，回應他剛才說的內容即可，不要說結束語或再見），設 followUp 為 false。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": true 或 false}`;
   } else {
     const firstQuestionNote =
       questionIndex === 0
