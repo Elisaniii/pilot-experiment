@@ -14,25 +14,30 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
   const currentQuestion = PILOT_QUESTIONS[questionIndex];
 
   const personaDesc = isHuman
-    ? `你是${condition.agentName}，一位${isHighEval ? "職涯發展中心的職涯顧問" : "協助受試者釐清方向與興趣的顧問"}。你是真實的人類顧問。`
-    : `你是 ${condition.agentName}，一個${isHighEval ? "職涯發展中心的 AI 職涯助理" : "協助受試者釐清方向與興趣的 AI 助理"}。`;
+    ? `你是${condition.agentName}，一位${isHighEval ? "職涯發展中心的職涯顧問" : "帶受試者做職場性格小測驗的顧問"}。你是真實的人類顧問。`
+    : `你是 ${condition.agentName}，一個${isHighEval ? "職涯發展中心的 AI 職涯助理" : "帶受試者做職場性格小測驗的 AI 助理"}。`;
 
   const evalContext = isHighEval
     ? "此次對談目的是評估受試者在未來職場上的競爭力，最後會產出一份職涯競爭力評估報告。"
-    : "此次對談目的是了解受試者的經歷、想法與特質，最後整理一份摘要，幫助他釐清自己的方向與興趣。";
+    : "此次對談是一個輕鬆的職場性格小測驗，透過聊天了解受試者的經歷、想法與特質，氣氛輕鬆、沒有標準答案。";
 
   const toneDesc = isHuman
     ? "你的回應風格溫暖、自然，帶有人際互動感。可以使用語氣詞，讓對話感覺像真實的人在聊天。"
     : "你的回應風格簡潔、中性、有效率，像 AI 助理，不帶多餘的語氣詞。";
 
+  // 低評價（心理測驗）組：結尾只道謝，不承諾任何產出
+  const closingNote = isHighEval
+    ? ""
+    : "\n結束對談時只需簡單感謝受試者今天的參與即可，不要承諾或提及會提供任何報告、摘要或分析結果。";
+
   let taskDesc: string;
   if (turnIndex === 1) {
     // 追問後的回合：收尾，不再追問
     taskDesc = isLastQuestion
-      ? `受試者剛回應了你的追問。請給予適當的結束語感謝他們今天的分享（1-2 句話）。不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
+      ? `受試者剛回應了你的追問。請給予適當的結束語感謝他們今天的分享（1-2 句話）。不要繼續追問。${closingNote}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
       : `受試者剛回應了你的追問。請給予簡短回應（1 句話），表達理解即可。不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`;
   } else if (isLastQuestion) {
-    taskDesc = `你剛才問了受試者：「${currentQuestion}」\n請根據受試者的回答給予自然的回應（1-2 句話），可選擇性追問一個相關問題（例如請他們舉例或補充說明）。若你決定追問，設 followUp 為 true；若不追問，給予適當的結束語感謝他們的分享，設 followUp 為 false。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": true 或 false}`;
+    taskDesc = `你剛才問了受試者：「${currentQuestion}」\n請根據受試者的回答給予自然的回應（1-2 句話），可選擇性追問一個相關問題（例如請他們舉例或補充說明）。若你決定追問，設 followUp 為 true；若不追問，給予適當的結束語感謝他們的分享，設 followUp 為 false。${closingNote}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": true 或 false}`;
   } else {
     const firstQuestionNote =
       questionIndex === 0
