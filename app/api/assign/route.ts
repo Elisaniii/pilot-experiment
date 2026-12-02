@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/firebaseAdmin";
 
-// 前導一只有兩個情境條件，互動對象皆為 AI
-const CONDITION_IDS = ["ai-high", "ai-low"];
+// 前導一目前只收低評價情境組（高評價已停止招募），受試者一律分到 ai-low
+const CONDITION_IDS = ["ai-low"];
 
 export async function POST() {
   const db = getDb();
