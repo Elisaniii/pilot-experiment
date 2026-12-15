@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebaseAdmin";
-import { ALLOCATION_DOC } from "@/lib/config";
+import { RESERVATION_COLLECTION } from "@/lib/config";
 
 const VALID_CONDITIONS = ["ai-high", "ai-low"];
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { condition, evalRatings, normRatings } = body;
+  const { condition, evalRatings, normRatings, reservationId } = body;
 
   if (
     typeof condition !== "string" ||
@@ -28,11 +28,21 @@ export async function POST(request: Request) {
   const db = getDb();
   await db.collection("survey-responses").add(record);
 
-  // 完成問卷才 +1，供首頁 assign 依配額分配（本輪計數文件 = ALLOCATION_DOC）
-  await db.collection("allocation").doc(ALLOCATION_DOC).set(
-    { [condition]: FieldValue.increment(1) },
-    { merge: true }
-  );
+  // 完成問卷 → 將此次保留標記為 completed（永久佔一個名額，供 assign 計算配額）。
+  // 若沒有帶 reservationId（極少數，例如舊流程或直接進入），補一筆已完成紀錄確保計數正確。
+  if (typeof reservationId === "string" && reservationId) {
+    await db.collection(RESERVATION_COLLECTION).doc(reservationId).set(
+      { condition, completed: true, completedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+  } else {
+    await db.collection(RESERVATION_COLLECTION).add({
+      condition,
+      completed: true,
+      reservedAt: FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -8,6 +8,15 @@ export default function Home() {
 
   const handleStart = async () => {
     if (status === "loading") return;
+
+    // 已經拿到名額（例如重新整理後再按）→ 沿用原分組，不重複佔用名額
+    const existingCond = sessionStorage.getItem("pilotCondition");
+    const existingRes = sessionStorage.getItem("pilotReservationId");
+    if (existingCond && existingRes) {
+      router.push("/experiment");
+      return;
+    }
+
     setStatus("loading");
     try {
       const res = await fetch("/api/assign", { method: "POST" });
@@ -16,8 +25,9 @@ export default function Home() {
         // 兩組都已收滿名額
         setStatus("full");
       } else if (data.ok && data.conditionId) {
-        // 分組結果存在 sessionStorage，不放進網址，避免受試者看到條件
+        // 分組結果與保留 id 存在 sessionStorage，不放進網址，避免受試者看到條件
         sessionStorage.setItem("pilotCondition", data.conditionId);
+        if (data.reservationId) sessionStorage.setItem("pilotReservationId", data.reservationId);
         router.push("/experiment");
       } else {
         setStatus("error");

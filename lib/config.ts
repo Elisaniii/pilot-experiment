@@ -46,15 +46,20 @@ export const CONDITIONS: Record<string, Condition> = {
 };
 
 // ── 招募配額（前導三）──────────────────────────────────────────────
-// 本輪目標人數：低評價 15、高評價 6。受試者「完成問卷」才計數。
-// 計數存在獨立的 round 文件，與先前資料分開，故本輪從 0 開始。
+// 本輪目標人數：低評價 15、高評價 6。
 export const QUOTAS: Record<string, number> = {
   "ai-low": 15,
   "ai-high": 6,
 };
 
-// 本輪完成人數計數文件（換 doc id = 重新計數，不影響舊資料）
-export const ALLOCATION_DOC = "counts-pilot3";
+// 名額「預扣」機制：點開始被分配當下即佔住名額，避免多人同時做時超收。
+// 每筆保留存一份文件（condition / reservedAt / completed）。計算某組已佔名額時 =
+// 已完成數 ＋ 仍在保留期內、尚未完成的保留數；超過保留期仍未完成者視為放棄、自動釋放。
+// 換 collection 名稱 = 本輪重新計數，不影響先前資料。
+export const RESERVATION_COLLECTION = "reservations-pilot3";
+
+// 保留期：40 分鐘內未完成問卷的保留會被釋放，名額讓給其他人
+export const RESERVATION_TTL_MS = 40 * 60 * 1000;
 
 // 前導實驗的三道題
 // 高/低評價問的是同樣三個主題（自我介紹、決策方式、成就感來源），

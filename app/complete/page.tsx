@@ -32,6 +32,11 @@ export default function CompletePage() {
         <p className="text-sm text-gray-500">前導實驗已完成，你可以關閉此頁面。</p>
         <Link
           href="/"
+          onClick={() => {
+            // 清掉本次分組與保留，讓同一裝置的下一位受試者重新分配
+            sessionStorage.removeItem("pilotCondition");
+            sessionStorage.removeItem("pilotReservationId");
+          }}
           className="inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
         >
           重新開始

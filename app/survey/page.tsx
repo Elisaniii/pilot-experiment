@@ -53,6 +53,7 @@ function SurveyContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           condition: conditionId,
+          reservationId: sessionStorage.getItem("pilotReservationId") ?? "",
           evalRatings: EVAL_CONTEXT_ITEMS.map((item, i) => ({ item, score: ratings[`eval-${i}`] })),
           normRatings: SELF_PRESENTATION_ITEMS.map((item, i) => ({ item, score: ratings[`norm-${i}`] })),
         }),
