@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export default function Home() {
   const router = useRouter();
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "error" | "full">("idle");
 
   const handleStart = async () => {
     if (status === "loading") return;
@@ -12,7 +12,10 @@ export default function Home() {
     try {
       const res = await fetch("/api/assign", { method: "POST" });
       const data = await res.json();
-      if (data.ok) {
+      if (data.ok && data.full) {
+        // 兩組都已收滿名額
+        setStatus("full");
+      } else if (data.ok && data.conditionId) {
         // 分組結果存在 sessionStorage，不放進網址，避免受試者看到條件
         sessionStorage.setItem("pilotCondition", data.conditionId);
         router.push("/experiment");
@@ -37,7 +40,7 @@ export default function Home() {
 
         <button
           onClick={handleStart}
-          disabled={status === "loading"}
+          disabled={status === "loading" || status === "full"}
           className="w-full rounded-xl bg-blue-600 py-3 text-white font-medium transition hover:bg-blue-700 disabled:opacity-40"
         >
           {status === "loading" ? "準備中⋯" : "開始"}
@@ -45,6 +48,10 @@ export default function Home() {
 
         {status === "error" && (
           <p className="text-sm text-red-500">連線發生問題，請重新整理頁面後再試一次。</p>
+        )}
+
+        {status === "full" && (
+          <p className="text-sm text-gray-500">本次研究招募已額滿，感謝你的參與意願！</p>
         )}
       </div>
     </div>

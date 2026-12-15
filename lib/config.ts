@@ -45,6 +45,17 @@ export const CONDITIONS: Record<string, Condition> = {
   },
 };
 
+// ── 招募配額（前導三）──────────────────────────────────────────────
+// 本輪目標人數：低評價 15、高評價 6。受試者「完成問卷」才計數。
+// 計數存在獨立的 round 文件，與先前資料分開，故本輪從 0 開始。
+export const QUOTAS: Record<string, number> = {
+  "ai-low": 15,
+  "ai-high": 6,
+};
+
+// 本輪完成人數計數文件（換 doc id = 重新計數，不影響舊資料）
+export const ALLOCATION_DOC = "counts-pilot3";
+
 // 前導實驗的三道題
 // 高/低評價問的是同樣三個主題（自我介紹、決策方式、成就感來源），
 // 只改「問法」的包裝：高評價偏正式評估感，低評價走輕鬆的職場性格測驗玩法。

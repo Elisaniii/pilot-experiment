@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebaseAdmin";
+import { ALLOCATION_DOC } from "@/lib/config";
 
 const VALID_CONDITIONS = ["ai-high", "ai-low"];
 
@@ -27,8 +28,8 @@ export async function POST(request: Request) {
   const db = getDb();
   await db.collection("survey-responses").add(record);
 
-  // 完成問卷才 +1，供首頁 assign 平衡分配兩組人數
-  await db.collection("allocation").doc("counts").set(
+  // 完成問卷才 +1，供首頁 assign 依配額分配（本輪計數文件 = ALLOCATION_DOC）
+  await db.collection("allocation").doc(ALLOCATION_DOC).set(
     { [condition]: FieldValue.increment(1) },
     { merge: true }
   );
