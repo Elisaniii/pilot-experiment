@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CONDITIONS,
-  PILOT_QUESTIONS,
+  getPilotQuestions,
   MOCK_RESPONSES,
   type Condition,
 } from "@/lib/config";
@@ -21,6 +21,7 @@ function ExperimentContent({ conditionId }: { conditionId: string }) {
   const condition: Condition = CONDITIONS[conditionId] || CONDITIONS["ai-high"];
   const isHuman = condition.agent === "human";
   const participantId = "";
+  const questions = getPilotQuestions(conditionId);
 
   const [phase, setPhase] = useState<"instruction" | "connecting" | "chat" | "done">("instruction");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -139,11 +140,11 @@ function ExperimentContent({ conditionId }: { conditionId: string }) {
     setPhase("chat");
     sendMessageSequence(condition.greetings, 0, () => {
       setTimeout(() => {
-        chatHistoryRef.current.push({ role: "assistant", content: PILOT_QUESTIONS[0] });
-        addAgentMessage(PILOT_QUESTIONS[0]);
+        chatHistoryRef.current.push({ role: "assistant", content: questions[0] });
+        addAgentMessage(questions[0]);
       }, 800);
     });
-  }, [sendMessageSequence, condition.greetings, addAgentMessage]);
+  }, [sendMessageSequence, condition.greetings, addAgentMessage, questions]);
 
   // 開始對話：真人組先跑連線等待動畫，AI 組直接進入對話
   const startChat = () => {
@@ -192,12 +193,12 @@ function ExperimentContent({ conditionId }: { conditionId: string }) {
     };
 
     const advanceQuestion = () => {
-      if (currentQ < PILOT_QUESTIONS.length - 1) {
+      if (currentQ < questions.length - 1) {
         const nextQ = currentQ + 1;
         setTurnIndex(0);
         setTimeout(() => {
-          chatHistoryRef.current.push({ role: "assistant", content: PILOT_QUESTIONS[nextQ] });
-          addAgentMessages(["那我們先繼續下一題！", PILOT_QUESTIONS[nextQ]], () => { setQuestionIndex(nextQ); });
+          chatHistoryRef.current.push({ role: "assistant", content: questions[nextQ] });
+          addAgentMessages(["那我們先繼續下一題！", questions[nextQ]], () => { setQuestionIndex(nextQ); });
         }, 1200);
       } else {
         // 三題都答完：AI 簡短回應後，送出固定結尾句，再停留一段時間跳問卷頁
@@ -349,6 +350,13 @@ function ExperimentContent({ conditionId }: { conditionId: string }) {
         <div>
           <p className="font-medium text-gray-800">{condition.agentName}</p>
         </div>
+      </div>
+
+      {/* 指導語提示橫幅（常駐，提醒受試者此次對談的情境） */}
+      <div className="border-b border-amber-100 bg-amber-50 px-4 py-2.5">
+        <p className="mx-auto max-w-3xl text-xs leading-relaxed text-amber-800">
+          {condition.instruction}
+        </p>
       </div>
 
       {/* 訊息區 */}

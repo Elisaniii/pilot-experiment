@@ -37,20 +37,37 @@ export const CONDITIONS: Record<string, Condition> = {
     agentName: "CareerBot",
     agentAvatar: "/robot consultant pic.png",
     instruction:
-      "這是一個了解職場性格的小測驗！接下來你會和 CareerBot 聊聊你的經歷、想法和平常的生活，輕鬆分享就好。聊完之後，CareerBot 會從你的分享看出你的「職場性格類型」——看看你是薪水小偷型、忍氣吞聲型、魔法對決型，還是借力使力型？",
+      "這是一個了解職場性格的小測驗！接下來你會和 CareerBot 聊聊你的經歷、想法和喜歡的生活方式。聊完之後，CareerBot 會從你的分享看出你的面對職場的隱藏技能——看看你的得意技是薪水小偷型、忍氣吞聲型、魔法對決型，還是借力使力型？",
     greetings: [
       "嗨！我是 CareerBot，今天要陪你做個職場性格的小測驗～",
-      "我會問你幾個問題，放輕鬆、照直覺分享就好，最後再來看看你是哪一型！那我們開始吧！",
+      "我會問你幾個問題，最後再來看看你是哪一型！那我們開始吧！",
     ],
   },
 };
 
 // 前導實驗的三道題
-export const PILOT_QUESTIONS = [
+// 高/低評價問的是同樣三個主題（自我介紹、決策方式、成就感來源），
+// 只改「問法」的包裝：高評價偏正式評估感，低評價走輕鬆的職場性格測驗玩法。
+export const PILOT_QUESTIONS_HIGH = [
   "請介紹一下你自己，可以包括你的背景、平常的生活、感興趣的事情，或任何你覺得能讓我更認識你的內容。",
   "當你需要做一個重要決定的時候，你通常怎麼進行？",
   "你覺得什麼樣的狀態或成就會讓你覺得自己做得不錯？",
 ];
+
+export const PILOT_QUESTIONS_LOW = [
+  "先來認識一下你吧！平常的你是什麼樣子？生活、興趣，或任何想讓我知道的都可以！",
+  "來個情境題：遇到要做重要決定的時候，你通常會怎麼做？",
+  "最後一題！什麼樣的時刻，會讓你心裡覺得「這件事我做得還不錯」？",
+];
+
+// 依條件取得對應的制式問題組（找不到條件時預設用高評價版）
+export function getPilotQuestions(conditionId: string): string[] {
+  const condition = CONDITIONS[conditionId];
+  return condition?.eval === "low" ? PILOT_QUESTIONS_LOW : PILOT_QUESTIONS_HIGH;
+}
+
+// 向後相容：舊的匯入仍可取用（等同高評價版）
+export const PILOT_QUESTIONS = PILOT_QUESTIONS_HIGH;
 
 // 假回應（前導實驗用，之後會換成 Claude API）
 // 每題回應為一個陣列，陣列中每個字串會拆成獨立的對話框依序送出

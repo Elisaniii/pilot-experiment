@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { CONDITIONS, PILOT_QUESTIONS } from "@/lib/config";
+import { CONDITIONS, getPilotQuestions } from "@/lib/config";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -10,8 +10,9 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 
   const isHuman = condition.agent === "human";
   const isHighEval = condition.eval === "high";
-  const isLastQuestion = questionIndex === PILOT_QUESTIONS.length - 1;
-  const currentQuestion = PILOT_QUESTIONS[questionIndex];
+  const questions = getPilotQuestions(conditionId);
+  const isLastQuestion = questionIndex === questions.length - 1;
+  const currentQuestion = questions[questionIndex];
 
   const personaDesc = isHuman
     ? `你是${condition.agentName}，一位${isHighEval ? "職涯發展中心的職涯顧問" : "帶受試者做職場性格小測驗的顧問"}。你是真實的人類顧問。`
@@ -23,7 +24,9 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 
   const toneDesc = isHuman
     ? "你的回應風格溫暖、自然，帶有人際互動感。可以使用語氣詞，讓對話感覺像真實的人在聊天。"
-    : "你的回應風格簡潔、中性、有效率，像 AI 助理，不帶多餘的語氣詞。";
+    : isHighEval
+      ? "你的回應風格簡潔、中性、有效率，像 AI 助理，不帶多餘的語氣詞。"
+      : "你正在陪受試者玩一個輕鬆的職場性格小測驗。回應與追問時帶一點好奇、俏皮的玩法口吻（像在陪對方玩測驗、想多知道一點），可以用一點語氣詞，例如追問時說「喔～這個有意思，可以多說一點嗎？給我一個實際的例子吧！」。但絕對不要出現「評分、加分、計分、評估、報告、打分數」等任何讓對方覺得正在被評價的字眼。";
 
   let taskDesc: string;
   if (turnIndex === 1) {
