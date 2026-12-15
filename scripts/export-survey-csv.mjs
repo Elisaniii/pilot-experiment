@@ -60,23 +60,19 @@ const records = all.filter((r) => r.normRatings.length === currentNormLen);
 const skippedVersion = all.length - records.length;
 
 const evalLen = Math.max(...records.map((r) => r.evalRatings.length)); // 預期 7
-const normLen = Math.max(...records.map((r) => r.normRatings.length)); // 預期 8
-const reverseIdx = normLen - 1; // 反向題 = 自我呈現量表最後一題
+const normLen = Math.max(...records.map((r) => r.normRatings.length)); // 預期 6（皆正向、無反向題）
 
 const header = [
   "timestamp",
   "condition",
   ...Array.from({ length: evalLen }, (_, i) => `eval_${i + 1}`), // 評價情境操弄
   ...Array.from({ length: normLen }, (_, i) => `norm_${i + 1}`), // 自我呈現規範約束
-  `norm_${normLen}_reverse`, // 反向題計分後（8 - 原始分）
 ];
 
 const rows = records.map((r) => {
   const evalScores = Array.from({ length: evalLen }, (_, i) => r.evalRatings[i]?.score ?? "");
   const normScores = Array.from({ length: normLen }, (_, i) => r.normRatings[i]?.score ?? "");
-  const rawReverse = r.normRatings[reverseIdx]?.score;
-  const reverseScored = typeof rawReverse === "number" ? 8 - rawReverse : "";
-  return [r.timestamp, r.condition, ...evalScores, ...normScores, reverseScored].map(csvEscape).join(",");
+  return [r.timestamp, r.condition, ...evalScores, ...normScores].map(csvEscape).join(",");
 });
 
 const csv = [header.join(","), ...rows].join("\n") + "\n";
@@ -89,8 +85,4 @@ if (skippedLegacy > 0) console.log(`（排除 ${skippedLegacy} 筆更舊的 rati
 
 console.log("\n── 欄位對照 ──");
 records[0].evalRatings.forEach((item, i) => console.log(`eval_${i + 1}: ${item.item}`));
-records[0].normRatings.forEach((item, i) => {
-  const tag = i === reverseIdx ? "（反向題）" : "";
-  console.log(`norm_${i + 1}${tag}: ${item.item}`);
-});
-console.log(`\nnorm_${normLen}_reverse = 8 − norm_${normLen}（反向題計分後，與其他規範題同方向）`);
+records[0].normRatings.forEach((item, i) => console.log(`norm_${i + 1}: ${item.item}`));

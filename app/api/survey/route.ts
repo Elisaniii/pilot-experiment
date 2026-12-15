@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const record = {
     condition,
     evalRatings, // 評價情境操弄確認量表（7 題）
-    normRatings, // 自我呈現規範約束量表（8 題，第 8 題為反向題）
+    normRatings, // 自我呈現規範約束量表（6 題，皆正向計分）
     timestamp: FieldValue.serverTimestamp(),
   };
 

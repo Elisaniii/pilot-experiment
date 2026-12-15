@@ -5,7 +5,10 @@ export default function CompletePage() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="max-w-lg space-y-4 text-center">
-        <h1 className="text-xl font-semibold text-gray-800">感謝你的參與！</h1>
+        <h1 className="text-xl font-semibold text-gray-800">感謝您的參與！</h1>
+        <p className="text-sm leading-relaxed text-gray-600">
+          一開始所提到對談後會提供的職場性格類型，在本次前導研究中不會產生。完整的研究目的會在資料蒐集完畢後再進行說明，也請您暫時不要與他人討論本研究的內容與流程。
+        </p>
         <p className="text-sm text-gray-500">前導實驗已完成，你可以關閉此頁面。</p>
         <Link
           href="/"
