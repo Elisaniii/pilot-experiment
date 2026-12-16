@@ -30,10 +30,12 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 
   let taskDesc: string;
   if (turnIndex === 1) {
-    // 追問後的回合：收尾，不再追問
+    // 追問後的回合：收尾，只做簡短回應，絕對不再提問（避免丟出沒人回答的問句）
+    const noQuestionRule =
+      "\n\n重要：這是收尾回應，請只用一句話回應、肯定或理解他剛才說的內容，絕對不要再提出任何問題，回應中不可以出現問號（？或?）。";
     taskDesc = isLastQuestion
-      ? `受試者剛回應了你的追問。請針對他剛才的補充給予簡短自然的回應（1 句話即可）。不要說結束語或再見，也不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
-      : `受試者剛回應了你的追問。請給予簡短回應（1 句話），表達理解即可。不要繼續追問。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`;
+      ? `受試者剛回應了你的追問。請針對他剛才的補充給予簡短自然的回應（1 句話即可）。不要說結束語或再見。${noQuestionRule}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
+      : `受試者剛回應了你的追問。請給予簡短回應（1 句話），表達理解即可。${noQuestionRule}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`;
   } else if (isLastQuestion) {
     taskDesc = `你剛才問了受試者：「${currentQuestion}」\n請根據受試者的回答給予自然的回應（1-2 句話），可選擇性追問一個相關問題（例如請他們舉例或補充說明）。若你決定追問，設 followUp 為 true；若不追問，給予簡短自然的回應（1 句話，回應他剛才說的內容即可，不要說結束語或再見），設 followUp 為 false。\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": true 或 false}`;
   } else {
@@ -48,6 +50,18 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 }
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+
+// 收尾回合（turnIndex 1）保險：移除仍殘留的問句，避免丟出沒人回答的問題。
+// 以句末標點切句，濾掉含問號的句子；若濾完過短或為空，改用固定收尾句。
+function stripTrailingQuestion(text: string, fallback: string): string {
+  const sentences = text.split(/(?<=[。！？!?\n])/);
+  const kept = sentences
+    .filter((s) => !/[？?]/.test(s))
+    .join("")
+    .replace(/[，、,\s]+$/u, "") // 清掉濾除問句後殘留在結尾的逗號
+    .trim();
+  return kept.length >= 4 ? kept : fallback;
+}
 
 function normalizeHistory(history: ChatMessage[]): Anthropic.MessageParam[] {
   // Merge consecutive same-role messages
@@ -111,9 +125,13 @@ export async function POST(request: Request) {
     } catch {}
   }
 
-  // turnIndex === 1 表示已經追問過一次，這一輪一定要收尾，不管模型回傳什麼都強制不再追問
+  // turnIndex === 1 表示已經追問過一次，這一輪一定要收尾，不管模型回傳什麼都強制不再追問；
+  // 並移除模型可能殘留的問句，避免出現沒人回答的問題
   if (turnIndex === 1) {
     hasFollowUp = false;
+    const isHighEval = CONDITIONS[conditionId]?.eval === "high";
+    const fallback = isHighEval ? "了解，謝謝你的分享。" : "收到收到，這題我記下來了！";
+    responseText = stripTrailingQuestion(responseText, fallback);
   }
 
   return NextResponse.json({ ok: true, response: responseText, hasFollowUp });
