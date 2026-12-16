@@ -32,7 +32,7 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
   if (turnIndex === 1) {
     // 追問後的回合：收尾，只做簡短回應，絕對不再提問（避免丟出沒人回答的問句）
     const noQuestionRule =
-      "\n\n重要：這是收尾回應，請只用一句話回應、肯定或理解他剛才說的內容，絕對不要再提出任何問題，回應中不可以出現問號（？或?）。";
+      "\n\n重要：這是收尾回應，請只用一句話肯定或理解他剛才說的內容就好。絕對不要再提出任何問題（不可出現問號 ？或 ?），也不要請對方繼續說、補充、多說、說明、描述、舉例或提供更多內容——無論他剛才的回答是否完整，都直接以一句肯定收尾。";
     taskDesc = isLastQuestion
       ? `受試者剛回應了你的追問。請針對他剛才的補充給予簡短自然的回應（1 句話即可）。不要說結束語或再見。${noQuestionRule}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`
       : `受試者剛回應了你的追問。請給予簡短回應（1 句話），表達理解即可。${noQuestionRule}\n\n請以下列 JSON 格式回應，不要加其他文字：{"text": "你的回應", "followUp": false}`;
@@ -51,14 +51,28 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// 收尾回合（turnIndex 1）保險：移除仍殘留的問句，避免丟出沒人回答的問題。
-// 以句末標點切句，濾掉含問號的句子；若濾完過短或為空，改用固定收尾句。
-function stripTrailingQuestion(text: string, fallback: string): string {
+// 收尾回合（turnIndex 1）保險：移除任何「問句」或「要對方繼續／補充」的句子，
+// 避免丟出沒人回答的問題或請求。以句末標點切句，濾掉含下列標記的句子；
+// 若濾完過短或為空，改用固定收尾句。
+const SOLICIT_MARKERS = [
+  "？", "?",
+  "請繼續", "請說", "請描述", "請分享", "請補充", "請舉例", "請提供", "請多", "請再", "請談",
+  "可以多", "可以再", "可以跟我", "可以和我", "可以分享", "可以說說", "可以談談",
+  "能不能", "能否",
+  "多說一點", "多說一些", "多分享", "多聊", "多談", "多告訴我", "多講",
+  "再多", "再說說", "再分享", "再聊",
+  "繼續說", "繼續分享", "繼續聊", "繼續談", "繼續補充",
+  "說明一下", "描述一下", "舉個例", "舉例說明",
+  "期待你", "期待您", "想多了解", "想深入了解", "想了解", "想進一步", "深入了解",
+  "進一步了解", "接下來想", "想聽", "想知道更多", "想請你",
+];
+
+function sanitizeClosing(text: string, fallback: string): string {
   const sentences = text.split(/(?<=[。！？!?\n])/);
   const kept = sentences
-    .filter((s) => !/[？?]/.test(s))
+    .filter((s) => !SOLICIT_MARKERS.some((m) => s.includes(m)))
     .join("")
-    .replace(/[，、,\s]+$/u, "") // 清掉濾除問句後殘留在結尾的逗號
+    .replace(/[，、,\s]+$/u, "") // 清掉濾除後殘留在結尾的逗號
     .trim();
   return kept.length >= 4 ? kept : fallback;
 }
@@ -131,7 +145,7 @@ export async function POST(request: Request) {
     hasFollowUp = false;
     const isHighEval = CONDITIONS[conditionId]?.eval === "high";
     const fallback = isHighEval ? "了解，謝謝你的分享。" : "收到收到，這題我記下來了！";
-    responseText = stripTrailingQuestion(responseText, fallback);
+    responseText = sanitizeClosing(responseText, fallback);
   }
 
   return NextResponse.json({ ok: true, response: responseText, hasFollowUp });
