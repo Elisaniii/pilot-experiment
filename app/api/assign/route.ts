@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebaseAdmin";
 import { QUOTAS, RESERVATION_COLLECTION, RESERVATION_TTL_MS } from "@/lib/config";
 
-// 前導三：配額制 ＋ 名額預扣分配。目標 ai-low 15、ai-high 6（QUOTAS）。
+// 前導三（改版後新一輪）：配額制 ＋ 名額預扣分配。兩組相等配額（QUOTAS，各 15）→ 輪流收、維持平衡。
 // 受試者點開始被分配的當下就在 RESERVATION_COLLECTION 新增一筆保留（completed:false）；
 // 完成問卷時由 survey 標記 completed:true。計算某組已佔名額 =
 // 已完成 ＋ 保留期內未完成者；超過保留期（RESERVATION_TTL_MS）未完成者自動視為釋放。
@@ -37,7 +37,7 @@ export async function POST() {
       return { full: true as const };
     }
 
-    // 分配給佔用進度（used / quota）最低的那組，維持 15:6 比例；同進度隨機
+    // 分配給佔用進度（used / quota）最低的那組，相等配額即輪流、維持兩組平衡；同進度隨機
     const minProgress = Math.min(...candidates.map((c) => c.used / c.quota));
     const pool = candidates.filter((c) => c.used / c.quota === minProgress);
     const chosen = pool[Math.floor(Math.random() * pool.length)];

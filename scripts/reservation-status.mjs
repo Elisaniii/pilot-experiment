@@ -3,8 +3,9 @@ import { getFirestore } from "firebase-admin/firestore";
 
 // 唯讀：查看本輪配額計數狀態，不更動任何資料。
 // 配額與保留期需與 lib/config.ts 保持一致。
-const QUOTAS = { "ai-low": 15, "ai-high": 6 };
+const QUOTAS = { "ai-low": 15, "ai-high": 15 };
 const TTL_MS = 40 * 60 * 1000;
+const COLLECTION = "reservations-pilot3b";
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
@@ -14,7 +15,7 @@ const databaseId = process.env.FIRESTORE_DATABASE_ID;
 const app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
 const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 
-const snap = await db.collection("reservations-pilot3").get();
+const snap = await db.collection(COLLECTION).get();
 const cutoff = Date.now() - TTL_MS;
 
 const stat = {};
@@ -29,7 +30,7 @@ snap.docs.forEach((doc) => {
   else if (reservedAtMs >= cutoff) stat[cond].active += 1; // 仍在保留期內、未完成
 });
 
-console.log(`reservations-pilot3 共 ${snap.size} 筆文件\n`);
+console.log(`${COLLECTION} 共 ${snap.size} 筆文件\n`);
 console.log("組別       已完成  保留中  已佔/配額  剩餘");
 for (const [id, q] of Object.entries(QUOTAS)) {
   const s = stat[id];

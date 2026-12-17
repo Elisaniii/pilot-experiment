@@ -9,10 +9,13 @@ const databaseId = process.env.FIRESTORE_DATABASE_ID;
 const app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
 const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 
-const snap = await db.collection("reservations-pilot3").get();
+// 需與 lib/config.ts 的 RESERVATION_COLLECTION 一致
+const COLLECTION = "reservations-pilot3b";
+
+const snap = await db.collection(COLLECTION).get();
 let n = 0;
 for (const doc of snap.docs) {
   await doc.ref.delete();
   n += 1;
 }
-console.log(`已刪除 reservations-pilot3 的 ${n} 筆文件（清空測試保留）`);
+console.log(`已刪除 ${COLLECTION} 的 ${n} 筆文件（清空測試保留）`);
