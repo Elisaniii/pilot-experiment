@@ -16,17 +16,17 @@ function buildSystemPrompt(conditionId: string, questionIndex: number, turnIndex
 
   const personaDesc = isHuman
     ? `你是${condition.agentName}，一位${isHighEval ? "職涯發展中心的職涯顧問" : "帶受試者做職場性格小測驗的顧問"}。你是真實的人類顧問。`
-    : `你是 ${condition.agentName}，一個${isHighEval ? "職涯發展中心的 AI 職涯助理" : "帶受試者做職場性格小測驗的 AI 助理"}。`;
+    : `你是 ${condition.agentName}，一個${isHighEval ? "職涯發展中心的 AI 職涯助理" : "陪受試者聊聊職涯想法的 AI 助理"}。`;
 
   const evalContext = isHighEval
     ? "此次對談目的是評估受試者在未來職場上的競爭力，最後會產出一份職涯競爭力評估報告。"
-    : "此次對談是一個輕鬆的職場性格小測驗，透過聊天了解受試者的經歷、想法與特質，氣氛輕鬆、沒有標準答案。";
+    : "此次對談是請受試者聊聊自己的經歷、想法，以及對未來職涯的一些看法。";
 
   const toneDesc = isHuman
     ? "你的回應風格溫暖、自然，帶有人際互動感。可以使用語氣詞，讓對話感覺像真實的人在聊天。"
     : isHighEval
       ? "你的回應風格簡潔、中性、有效率，像 AI 助理，不帶多餘的語氣詞。"
-      : "你正在陪受試者玩一個輕鬆的職場性格小測驗。回應與追問時帶一點好奇、俏皮的玩法口吻（像在陪對方玩測驗、想多知道一點），可以用一點語氣詞，例如追問時說「喔～這個有意思，可以多說一點嗎？給我一個實際的例子吧！」。但絕對不要出現「評分、加分、計分、評估、報告、打分數」等任何讓對方覺得正在被評價的字眼。";
+      : "你的回應與追問風格自然、帶一點好奇，想多認識對方一點，可以用一點語氣詞。回應時請用一句乾脆、有句點感的話肯定「他剛才說的那件事」本身（例如「了解！」「原來如此～」「這個滿特別的！」），追問時直接好奇地問（例如「可以多說一點嗎？」）。重要：絕對不要用「聽起來你…／看起來你…／你應該是…／所以你…」這類句型去描述、歸納或評論受試者是什麼樣的人、怎麼做事；只針對他說的內容回應，不要貼標籤、不要整理他的特質。也不要出現「評分、加分、計分、評估、報告、打分數、分析、類型、哪一型」等字眼，結尾只簡單道謝。";
 
   let taskDesc: string;
   if (turnIndex === 1) {
@@ -75,6 +75,24 @@ function sanitizeClosing(text: string, fallback: string): string {
     .replace(/[，、,\s]+$/u, "") // 清掉濾除後殘留在結尾的逗號
     .trim();
   return kept.length >= 4 ? kept : fallback;
+}
+
+// 低評價組保險：移除任何「對受試者下判斷／歸納他是什麼樣的人」的句子
+// （聽起來你…／看起來你…／感覺你…／你是個…等鏡像式描述），保留乾脆開頭與追問問句。
+// 以句末標點切句後逐句過濾；整段都被濾掉時回傳空字串，交由呼叫端給 fallback。
+const CHARACTERIZATION_MARKERS = [
+  "聽起來你", "聽得出你", "聽得出來你",
+  "看起來你", "看得出你", "看得出來你", "看出你", "可以看出你",
+  "感覺你", "感覺得出你", "感覺得出來你",
+  "你應該是", "你是個", "你是一個", "你是那種", "你這個人", "你好像是", "原來你是",
+];
+function stripCharacterization(text: string): string {
+  const sentences = text.split(/(?<=[。！？!?\n])/);
+  return sentences
+    .filter((s) => !CHARACTERIZATION_MARKERS.some((m) => s.includes(m)))
+    .join("")
+    .replace(/^[，、,\s]+/u, "") // 清掉濾除後殘留在開頭的逗號
+    .trim();
 }
 
 function normalizeHistory(history: ChatMessage[]): Anthropic.MessageParam[] {
@@ -139,12 +157,20 @@ export async function POST(request: Request) {
     } catch {}
   }
 
+  // 低評價組：每一回合都移除「替受試者下判斷／歸納他是什麼樣的人」的句子，
+  // 保留乾脆開頭與追問問句；整段被濾空時給中性 fallback（問句不含這些標記，一定會保留）。
+  const isLowEval = CONDITIONS[conditionId]?.eval === "low";
+  if (isLowEval) {
+    const stripped = stripCharacterization(responseText);
+    responseText = stripped.length >= 2 ? stripped : "了解！";
+  }
+
   // turnIndex === 1 表示已經追問過一次，這一輪一定要收尾，不管模型回傳什麼都強制不再追問；
   // 並移除模型可能殘留的問句，避免出現沒人回答的問題
   if (turnIndex === 1) {
     hasFollowUp = false;
     const isHighEval = CONDITIONS[conditionId]?.eval === "high";
-    const fallback = isHighEval ? "了解，謝謝你的分享。" : "收到收到，這題我記下來了！";
+    const fallback = isHighEval ? "了解，謝謝你的分享。" : "嗯嗯，謝謝你的分享！";
     responseText = sanitizeClosing(responseText, fallback);
   }
 

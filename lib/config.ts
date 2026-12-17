@@ -23,7 +23,7 @@ export const CONDITIONS: Record<string, Condition> = {
     agentName: "CareerBot",
     agentAvatar: "/robot consultant pic.png",
     instruction:
-      "你將與 CareerBot 進行一對一對談。對談過程中，CareerBot 會請你描述自己的經歷、想法與特質。對談結束後，CareerBot 將根據你的回答，產出一份個人職涯競爭力評估報告，包含競爭力評分與優劣勢分析。",
+      "你將與 CareerBot 進行職涯相關的對談。對談過程中，CareerBot 會請你分享自己的經歷、想法與特質。對談結束後，CareerBot 將綜合你的分享，分析並產出你未來在面對職場的職涯競爭力評估報告，包含競爭力評分與優劣勢分析。",
     greetings: [
       "你好，我是 CareerBot，很高興今天能跟你聊聊。",
       "感謝你願意參加這次的對談，我們會透過幾個問題來了解你，過程中不需要緊張，輕鬆地分享就好，那我們開始吧！",
@@ -37,10 +37,10 @@ export const CONDITIONS: Record<string, Condition> = {
     agentName: "CareerBot",
     agentAvatar: "/robot consultant pic.png",
     instruction:
-      "這是一個了解職場性格的小測驗！接下來你會和 CareerBot 聊聊你的經歷、想法和喜歡的生活方式。聊完之後，CareerBot 會從你的分享看出你的面對職場的隱藏技能——看看你的得意技是薪水小偷型、忍氣吞聲型、魔法對決型，還是借力使力型？",
+      "接下來你會和 CareerBot 聊聊你的經歷、想法和喜歡的生活方式。你可以順著聊天的過程，自己想想對未來職涯的想法。",
     greetings: [
-      "嗨！我是 CareerBot，今天要陪你做個職場性格的小測驗～",
-      "我會問你幾個問題，最後再來看看你是哪一型！那我們開始吧！",
+      "嗨！我是 CareerBot，今天想跟你聊聊你自己，還有你對未來職涯的一些想法。",
+      "我會問你幾個問題，想多認識你一點，那我們開始吧！",
     ],
   },
 };
