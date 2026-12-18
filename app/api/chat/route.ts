@@ -95,6 +95,42 @@ function stripCharacterization(text: string): string {
     .trim();
 }
 
+// 解析模型回傳的 JSON。模型偶爾會多包一層模板標記（{% raw %}…{% endraw %}）或
+// markdown 程式碼圍欄（```json），害 JSON.parse 失敗。這裡先清掉這些包裝再解析；
+// 解析不出來時回傳 null，由呼叫端給中性 fallback——絕對不可把原始字串丟給受試者。
+function parseModelResponse(raw: string): { text: string; followUp: boolean } | null {
+  const cleaned = raw
+    .replace(/\{%[\s\S]*?%\}/g, "") // 去除 Liquid/Jinja 模板標記，如 {% raw %}
+    .replace(/```[a-zA-Z]*/g, "") // 去除 markdown 程式碼圍欄
+    .trim();
+
+  // 1) 清掉包裝後，抓出 JSON 物件來解析（此時大括號只剩 JSON 本身）
+  const objMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (objMatch) {
+    try {
+      const p = JSON.parse(objMatch[0]);
+      if (typeof p.text === "string") return { text: p.text, followUp: !!p.followUp };
+    } catch {
+      // 落到下方的正則備援
+    }
+  }
+
+  // 2) 備援：直接用正則抓 "text" 與 "followUp" 的值（處理 JSON 稍有殘缺的情況）
+  const t = cleaned.match(/"text"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (t) {
+    let text = t[1];
+    try {
+      text = JSON.parse(`"${t[1]}"`); // 還原 \n、\" 等跳脫字元
+    } catch {
+      // 保留原字串
+    }
+    const f = cleaned.match(/"followUp"\s*:\s*(true|false)/);
+    return { text, followUp: f ? f[1] === "true" : false };
+  }
+
+  return null;
+}
+
 function normalizeHistory(history: ChatMessage[]): Anthropic.MessageParam[] {
   // Merge consecutive same-role messages
   const merged: ChatMessage[] = [];
@@ -143,19 +179,11 @@ export async function POST(request: Request) {
 
   const rawText = response.content[0].type === "text" ? response.content[0].text.trim() : "";
 
-  // Parse the JSON response the AI was instructed to return
-  let responseText = rawText;
-  let hasFollowUp = false;
-  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-  if (jsonMatch) {
-    try {
-      const parsed = JSON.parse(jsonMatch[0]);
-      if (typeof parsed.text === "string") {
-        responseText = parsed.text;
-        hasFollowUp = !!parsed.followUp;
-      }
-    } catch {}
-  }
+  // 解析模型回傳的 JSON。解析失敗時給中性 fallback，絕不把原始 JSON／模板字串丟給受試者。
+  const parsed = parseModelResponse(rawText);
+  const isHighEvalCond = CONDITIONS[conditionId]?.eval === "high";
+  let responseText = parsed?.text ?? (isHighEvalCond ? "了解，謝謝你的分享。" : "嗯嗯，謝謝你的分享！");
+  let hasFollowUp = parsed?.followUp ?? false;
 
   // 低評價組：每一回合都移除「替受試者下判斷／歸納他是什麼樣的人」的句子，
   // 保留乾脆開頭與追問問句；整段被濾空時給中性 fallback（問句不含這些標記，一定會保留）。
